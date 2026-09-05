@@ -4,6 +4,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,5 +19,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
       - run: python3 -m pip install -e ".[dev]"
-      - run: python3 -m pytest tests/ -q
+      - run: python3 -m pytest --cov=agent_quiescence --cov-report=term-missing --cov-fail-under=90 tests/ -q
+      - run: python3 -m bandit -q -r agent_quiescence
+      - run: python3 -m build
+      - name: Clean wheel install and import smoke test
+        shell: bash
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/aqr-smoke"
+          "${RUNNER_TEMP}/aqr-smoke/bin/python" -m pip install --no-deps dist/*.whl
+          cd "${RUNNER_TEMP}"
+          "${RUNNER_TEMP}/aqr-smoke/bin/python" -c "from agent_quiescence import Run, issue_receipt, validate_receipt; r=Run('smoke', 'root'); r.set_task_state('root', 'done'); assert validate_receipt(issue_receipt(r))['healthy'] is True"
