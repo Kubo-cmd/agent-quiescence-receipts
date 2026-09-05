@@ -250,12 +250,12 @@ def test_transitive_dangling_parent_fails_closed() -> None:
 def test_long_parent_chain_validates_without_recursive_or_quadratic_walks() -> None:
     run = Run("long-chain", "root")
     parent = "root"
-    for index in range(2_000):
+    for index in range(5_000):
         task_id = f"task-{index:04d}"
         run.add_task(task_id=task_id, owner="agent", parent_id=parent)
         parent = task_id
     validated = validate_receipt(issue_receipt(run))
-    assert len(validated["tasks"]) == 2_001
+    assert len(validated["tasks"]) == 5_001
 
 
 def test_missing_receipt_field_schema_and_digest_fail_closed() -> None:
